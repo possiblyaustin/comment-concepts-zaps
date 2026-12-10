@@ -60,5 +60,6 @@ Check the three rows in Notion: Budget vs Premium should be #1, One Year Later #
 
 - **Running it for real:** the user can ask their agent to run the Zap with their list of ideas, or have a script POST the JSON to the webhook. Up to 25 ideas per run.
 - **Repeat runs:** use `replace_previous: true` to keep one current ranking.
+- **Keep the database on the page:** the Zap looks for its database directly on `NOTION_PARENT_PAGE`. If the database is moved, the next run creates a new one there.
 - **Who can add rows:** anyone with the webhook URL. Keep it private.
 - **Text is cleaned:** links in comment text are removed, and Slack text can't ping anyone.

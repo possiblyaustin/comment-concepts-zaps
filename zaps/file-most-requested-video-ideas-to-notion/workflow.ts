@@ -129,12 +129,23 @@ const workflow = defineDurable("file-most-requested-video-ideas-to-notion", asyn
   const ranked = [...p.ideas].sort((a, b) =>
     b.videos - a.videos || b.requests - a.requests || b.likes - a.likes);
 
+  // Look among the page's own children, not Notion search: search can take minutes to list a new database.
   const found = await ctx.step("find-most-requested-database", async () => {
-    const res = await notion("search", "POST", {
-      query: DB_TITLE, filter: { property: "object", value: "data_source" }, page_size: 25,
-    });
-    const hit = (res.results ?? []).find((ds: any) => isOurs(ds, parentId));
-    return { dataSourceId: (hit?.id as string | undefined) ?? null };
+    let cursor: string | undefined;
+    do {
+      const res = await notion(
+        `blocks/${parentId}/children?page_size=100${cursor ? `&start_cursor=${cursor}` : ""}`, "GET");
+      for (const block of res.results ?? []) {
+        if (block.type !== "child_database" || block.in_trash || block.child_database?.title !== DB_TITLE) continue;
+        const db = await notion(`databases/${block.id}`, "GET");
+        for (const ref of db.data_sources ?? []) {
+          const ds = await notion(`data_sources/${ref.id}`, "GET");
+          if (isOurs(ds, parentId)) return { dataSourceId: ds.id as string };
+        }
+      }
+      cursor = res.has_more ? res.next_cursor : undefined;
+    } while (cursor);
+    return { dataSourceId: null as string | null };
   });
 
   let dataSourceId = found.dataSourceId;
